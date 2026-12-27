@@ -1,0 +1,20 @@
+name: Build APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o project.zip && bash build.sh
+      - name: Keep the signing key so updates install over the old app
+        run: |
+          if [ ! -f .kept ] && [ -z "$(git ls-files signing.keystore)" ]; then
+            git config user.name builder && git config user.email builder@users.noreply.github.com
+            git add -f signing.keystore && git commit -m "keep signing key [skip ci]" && git push
+          fi
+      - run: gh release create "build-${{ github.run_number }}" app.apk --title "Build ${{ github.run_number }}" --notes ""
+        env:
+          GH_TOKEN: ${{ github.token }}
+          
